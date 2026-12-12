@@ -9,7 +9,8 @@ git submodule), but it stands on its own.
 
 ```
 blender -b --python tools/build.py -- out/pd130.blend        # build, self-check (envelope, normals, budget), save
-blender -b --python tools/preview.py -- out/previews          # six Cycles renders; add view names for close_* extras
+blender -b --python tools/preview.py -- out/previews          # six views, cover on (<view>.png) and off (<view>_nocover.png); --cover / --nocover for one set, view names for close_* extras
+python tools/tile.py out/sheet.png out/previews/*.png         # tile PNGs into a contact sheet
 ```
 
 From another Blender script:
@@ -29,10 +30,17 @@ objs = pd130.build(mats={"cast": m1, "alu": m2, ...})   # any key left out gets 
 
 ## Layout
 
-Block 0.40 x 0.25, deck at z 0.22, head to z 0.35, domed top cover over the whole head (x -0.235..0.255). Intake, EGR/flap
-housing, injector loom and dipstick at the front (+Y). Manifold, heat shield, turbo and downpipe at the back (-Y), turbo
-inlet hose across the rear to the timing end. Belt end (+X): covers, damper, poly-V belt, alternator, AC compressor,
-hydraulic mount. Gearbox end (-X): 02J bell, case, diff, starter, selector with two cables, tandem pump, coolant outlet.
+Block 0.40 x 0.25, deck at z 0.22, head to z 0.35, black cam cover on top (ribs, raised panel, loom rail, oil cap).
+The Mk4-era top cover `pd_cover` (x -0.235..0.255, y -0.15..0.235, z 0.32..0.445) sits over the whole head and the
+intake manifold: slab sides with 30 mm radii, arched top, a plain raised plate, a filler hole with collar (rear,
+gearbox side) and a dipstick hole low in the steep front. **Everything else is complete without it**: the cap,
+its neck and the dipstick are separate objects, so a "cover delete" is just hiding/removing `pd_cover`.
+Intake, EGR dome, injector loom rail, glow-plug wires and N75 valve at the front (+Y). Manifold, heat shield, turbo
+and downpipe at the back (-Y), turbo inlet hose across the rear to the timing end, breather hose from the cam cover
+to the turbo inlet. Belt end (+X): covers, damper, poly-V belt, alternator, AC compressor, hydraulic mount. Gearbox end
+(-X): 02J cast case (bellhousing flare with bolt bosses, faceted case with ribs and bearing pads, the diff as a lobe
+of the case, ribbed end cover), starter, clutch slave, selector tower with two cables and relay lever, tandem pump,
+coolant outlet. Rubber hoses (intercooler, turbo inlet, breather, coolant) have shallow moulded rings.
 The envelope and the battery / air box keep-clear regions are asserted by `tools/build.py`.
 
 ## Anchors
@@ -53,17 +61,17 @@ The envelope and the battery / air box keep-clear regions are asserted by `tools
 
 ## Budget and parts
 
-13.7k triangles in 77 objects (limit 16k, asserted). `tools/build.py` prints the per-object table. Objects are named
-`pd_*` and grouped by material key, e.g. `pd_block`/`pd_gearbox_bolts`; one module per area:
+About 15.9k triangles in 85 objects (limit 18k; `pd_cover` 1.2k of its own 2.5k limit, both asserted).
+`tools/build.py` prints the per-object table. Objects are named `pd_*` and grouped by material key; one module per area:
 
-- `block_head.py`: block, sump + drain plug, head, cam cover, oil filter housing, dipstick
-- `cover.py`: top cover (rim, ribs, filler notch, four grommets), oil filler cap and yellow ring
-- `intake.py`: manifold, flap/EGR housing + diaphragm, intercooler inlet pipe, EGR pipe, injector loom
-- `exhaust_turbo.py`: 4-into-1 manifold, ribbed heat shield, VNT turbo + actuator, downpipe, inlet hose, boost pipe
+- `block_head.py`: block, sump + drain plug, head, cam cover + bolts, oil filter housing, dipstick
+- `cover.py`: `pd_cover` (the only cover object), oil filler neck, cap and yellow ring
+- `intake.py`: manifold, flap/EGR housing + dome, intercooler inlet hose, EGR pipe, loom rail, glow-plug wires, N75
+- `exhaust_turbo.py`: 4-into-1 manifold, ribbed heat shield, VNT turbo + actuator, downpipe, inlet + breather hoses, boost hose
 - `timing.py`: belt covers, damper, pulleys, poly-V belt, alternator, AC compressor, engine mount
-- `gearbox.py`: bell, case, diff + flanges, starter, slave cylinder, selector + cables, tandem pump, coolant outlet
+- `gearbox.py`: bell, faceted case + diff lobe + end cover, starter, slave cylinder, selector tower, tandem pump, coolant outlet
 
-Helpers are in `mesh.py` (box, cylinder, lathe, swept tube, extruded profile, loft). Shading is baked: faces smooth,
+Helpers are in `mesh.py` (box, cylinder, lathe, swept tube with optional rings, extruded profile, loft, `carve` = exact boolean hole). Shading is baked: faces smooth,
 edges over 40 degrees split, no modifiers, no UVs.
 
 ## Material keys

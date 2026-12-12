@@ -41,12 +41,12 @@ def superellipse(cy, cz, hy, hz, n=20, p=4.0):
 
 
 def fillet(path, bend, k=3):
-    """Round the corners of a polyline with quadratic arcs of reach `bend`."""
+    """Round the corners of a polyline with quadratic arcs of reach `bend` (one number, or one per point)."""
     pts = [Vector(p) for p in path]
     out = [pts[0]]
     for i in range(1, len(pts) - 1):
         a, p, b = pts[i - 1], pts[i], pts[i + 1]
-        d = min(bend, (a - p).length / 2, (b - p).length / 2)
+        d = min(bend[i] if hasattr(bend, '__len__') else bend, (a - p).length / 2, (b - p).length / 2)
         if d < 1e-6 or (p - a).normalized().dot((b - p).normalized()) > 0.999:
             out.append(p)
             continue
@@ -54,6 +54,28 @@ def fillet(path, bend, k=3):
         out += [(1 - t) ** 2 * q0 + 2 * t * (1 - t) * p + t * t * q1 for t in (j / k for j in range(k + 1))]
     out.append(pts[-1])
     return out
+
+
+def ringed(pts, a, b, pitch, depth):
+    """Resample a polyline with a shallow bump (relative height `depth`) every `pitch` between arc lengths a and b
+    (negative = from the far end). Returns the new points and a radius scale for each."""
+    pts = [Vector(p) for p in pts]
+    cum = [0.0]
+    for p, q in zip(pts, pts[1:]):
+        cum.append(cum[-1] + (q - p).length)
+    total = cum[-1]
+    a, b = (a if a >= 0 else total + a), (b if b > 0 else total + b)
+    peaks = [a + pitch * (k + 0.5) for k in range(int((b - a) / pitch))]
+    scale = lambda s: 1.0 + depth * max([0.0] + [1 - 2 * abs(s - c) / pitch for c in peaks])  # triangular ridges
+    ss = sorted(set(cum) | {c + d for c in peaks for d in (-pitch / 2, 0.0, pitch / 2)})
+    out, sc, j = [], [], 0
+    for s in ss:
+        while j < len(pts) - 2 and cum[j + 1] < s:
+            j += 1
+        t = (s - cum[j]) / ((cum[j + 1] - cum[j]) or 1.0)
+        out.append(pts[j].lerp(pts[j + 1], min(max(t, 0.0), 1.0)))
+        sc.append(scale(s))
+    return out, sc
 
 
 def hull_path(circles, n=48):
@@ -118,8 +140,9 @@ class Part:
         o = Vector(o)
         self.skin([circle(o + w * t, u, v, r, n) for t, r in profile], closed=closed)
 
-    def sweep(self, path, section, up=None, closed=False, taper=(1.0, 1.0)):
-        """Sweep a 2D section [(a, b)] along a polyline. Frames are parallel-transported, or keep side = `up`."""
+    def sweep(self, path, section, up=None, closed=False, taper=(1.0, 1.0), scales=None):
+        """Sweep a 2D section [(a, b)] along a polyline. Frames are parallel-transported, or keep side = `up`.
+        `scales` (one per point) multiplies the section size."""
         pts = [Vector(p) for p in path]
         n = len(pts)
         tans = [(pts[(i + 1) % n] if closed or i < n - 1 else pts[i]) - (pts[i - 1] if closed or i else pts[i])
@@ -132,14 +155,44 @@ class Part:
             side = (ref - t * ref.dot(t)).normalized()
             bn = t.cross(side)
             run += (p - pts[i - 1]).length if i else 0.0
-            k = taper[0] + (taper[1] - taper[0]) * run / total
+            k = (taper[0] + (taper[1] - taper[0]) * run / total) * (scales[i] if scales else 1.0)
             rings.append([p + side * a * k + bn * b * k for a, b in section])
         self.skin(rings, not closed, closed)
 
-    def tube(self, path, r, n=10, bend=0.03, r2=None):
-        """Round hose or pipe along a polyline with filleted corners."""
+    def tube(self, path, r, n=10, bend=0.03, r2=None, rings=None):
+        """Round hose or pipe along a polyline with filleted corners. rings = (start, end, pitch, depth) adds shallow
+        moulded rings (see `ringed`)."""
         sec = [(r * math.cos(2 * math.pi * i / n), r * math.sin(2 * math.pi * i / n)) for i in range(n)]
-        self.sweep(fillet(path, bend, 2 if r < 0.012 else 3), sec, taper=(1.0, 1.0 if r2 is None else r2 / r))
+        pts, scales = fillet(path, bend, 2 if r < 0.012 else 3), None
+        if rings:
+            pts, scales = ringed(pts, *rings)
+        self.sweep(pts, sec, taper=(1.0, 1.0 if r2 is None else r2 / r), scales=scales)
+
+    def carve(self, a, b, r, n=24):
+        """Cut a round hole (cylinder a..b, radius r) through everything built so far, with an exact boolean."""
+        cut = Part("cut", None)
+        cut.cyl(a, b, r, n=n)
+        objs = []
+        for part in (self, cut):
+            bmesh.ops.recalc_face_normals(part.bm, faces=part.bm.faces[:])
+            me = bpy.data.meshes.new("tmp")
+            part.bm.to_mesh(me)
+            objs.append(bpy.data.objects.new("tmp", me))
+        mod = objs[0].modifiers.new("cut", 'BOOLEAN')
+        mod.operation, mod.solver, mod.object = 'DIFFERENCE', 'EXACT', objs[1]
+        coll = bpy.context.scene.collection
+        for o in objs:
+            coll.objects.link(o)
+        res = bpy.data.meshes.new_from_object(objs[0].evaluated_get(bpy.context.evaluated_depsgraph_get()))
+        self.bm.free()
+        cut.bm.free()
+        self.bm = bmesh.new()
+        self.bm.from_mesh(res)
+        for o in objs:
+            me = o.data
+            bpy.data.objects.remove(o)
+            bpy.data.meshes.remove(me)
+        bpy.data.meshes.remove(res)
 
     def prism(self, poly, o, u, v, depth):
         """Extrude a 2D polygon drawn on the plane (u, v) at o by `depth` along u x v."""

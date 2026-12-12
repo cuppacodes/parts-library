@@ -83,10 +83,11 @@ def _compressor_pipes(sc):
     """Turbo inlet hose to the timing end, and the boost pipe over the gearbox end to the front."""
     ax, ay, az = ANCHORS["air_in"]
     p = sc.part("air_in_hose", "rubber")
-    p.tube([(0.10, TY, TZ), (0.13, TY, 0.12), (0.22, -0.22, 0.20), (0.34, ay, az), (ax, ay, az)], 0.027, n=12, bend=0.06)
+    p.tube([(0.10, TY, TZ), (0.13, TY, 0.12), (0.22, -0.22, 0.20), (0.34, ay, az), (ax, ay, az)], 0.027, n=10, bend=0.06, rings=(0.06, -0.05, 0.065, 0.1))
+    sc.part("breather_hose", "rubber").tube([(0.17, -0.07, 0.365), (0.19, -0.1, 0.36), (0.215, -0.135, 0.31), (0.22, -0.17, 0.25), (0.22, -0.215, 0.215)], 0.009, n=8, bend=0.03, rings=(0.05, -0.04, 0.04, 0.12))  # cam cover to the turbo inlet
     cl = sc.part("hose_clamps", "steel")
     for pos in ((0.098, TY, TZ), (ax - 0.012, ay, az)):
         cl.cyl(V(pos), V(pos) + V((1, 0, 0)) * 0.01, 0.0305, n=14)
     ox, oy, oz = ANCHORS["ic_out"]
-    b = sc.part("ic_out_pipe", "plastic")
-    b.tube([(0.0, TY, 0.09), (0.0, -0.268, 0.15), (-0.08, -0.272, 0.185), (ox, -0.272, 0.215), (ox, oy, 0.215), (ox, oy, oz)], 0.024, n=12, bend=0.06)
+    b = sc.part("ic_out_pipe", "rubber")
+    b.tube([(0.0, TY, 0.09), (0.0, -0.268, 0.15), (-0.08, -0.272, 0.185), (ox, -0.272, 0.215), (ox, oy, 0.215), (ox, oy, oz)], 0.024, n=10, bend=0.06, rings=(0.33, -0.33, 0.1, 0.1))

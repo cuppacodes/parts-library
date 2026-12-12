@@ -8,7 +8,8 @@ import bpy
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import pd130  # noqa: E402
 
-MAX_TRIS = 16000
+MAX_TRIS = 18000
+MAX_COVER_TRIS = 2500
 KEEP_CLEAR = (  # (name, test) regions the car needs for itself
     ("battery box", lambda x, y, z: x < -0.30 and y > -0.05 and z > 0.21),
     ("air box", lambda x, y, z: x > 0.26 and y > 0.08 and z > 0.30),
@@ -69,6 +70,9 @@ if __name__ == "__main__":
     for name, n in sorted(table, key=lambda r: -r[1]):
         print(f"{n:6d}  {name}")
     print(f"{total:6d}  TOTAL ({len(objs)} objects)")
+    cover = sum(n for name, n in table if name == "pd_cover")
+    print(f"{cover:6d}  of which pd_cover")
+    assert cover <= MAX_COVER_TRIS, f"pd_cover is {cover} tris, over the {MAX_COVER_TRIS} budget"
     assert total <= MAX_TRIS, f"{total} tris is over the {MAX_TRIS} budget"
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(out))

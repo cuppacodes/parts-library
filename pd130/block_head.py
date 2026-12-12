@@ -10,6 +10,7 @@ def build(sc):
     _block(sc)
     _sump(sc)
     _head(sc)
+    _cam_cover(sc)
     _oil_filter(sc)
     _dipstick(sc)
 
@@ -45,9 +46,24 @@ def _sump(sc):
 def _head(sc):
     p = sc.part("head", "alu")
     p.box((0, 0, 0.285), (0.40, 0.23, 0.13), bevel=0.005)
-    p.box((0, 0, 0.372), (0.38, 0.14, 0.046), bevel=0.006)  # cam cover, mostly under the top cover
     for x in (-0.176, -0.088, 0.0, 0.088, 0.176):  # head-bolt bosses down the front (the rear is under the heat shield)
         p.cyl((x, 0.118, 0.23), (x, 0.118, 0.33), 0.011, n=8)
+
+
+def _cam_cover(sc):
+    """Black plastic cam cover: ribbed slab with a raised centre panel and a row of bolts down each long side."""
+    p = sc.part("cam_cover", "plastic")
+    p.box((0, 0, 0.368), (0.39, 0.16, 0.044), bevel=0.008, seg=2)
+    p.box((0, 0.005, 0.392), (0.31, 0.10, 0.012), bevel=0.004)  # raised centre panel
+    for x in (-0.12, -0.04, 0.04, 0.12):  # transverse ribs over the panel
+        p.box((x, 0.005, 0.399), (0.008, 0.10, 0.004))
+    for s in (1, -1):  # ribs down the sloping long sides
+        for x in (-0.17, -0.085, 0.0, 0.085, 0.17):
+            p.box((x, s * 0.077, 0.372), (0.008, 0.012, 0.03))
+    b = sc.part("cam_cover_bolts", "steel")
+    for s in (1, -1):
+        for x in (-0.17, -0.085, 0.0, 0.085, 0.17):
+            b.bolt((x, s * 0.063, 0.39), (0, 0, 1), 0.0065, 0.008)
 
 
 def _oil_filter(sc):
@@ -59,10 +75,9 @@ def _oil_filter(sc):
 
 
 def _dipstick(sc):
-    x, y = -0.10, 0.178
-    sc.part("dipstick_tube", "steel").tube([(x, y, 0.408), (x, y, 0.235), (x, 0.162, 0.20), (x, 0.130, 0.15)], 0.004, n=6, bend=0.02)
+    """Yellow handle sitting in the round hole low in the cover's front; the tube drops in front of the intake."""
+    x, y = -0.15, 0.178
+    sc.part("dipstick_tube", "steel").tube([(x, y, 0.345), (x, y, 0.215), (x, 0.17, 0.17), (x, 0.13, 0.15)], 0.004, n=6, bend=0.02)
     p = sc.part("dipstick_handle", "yellow")
-    ring = [(x + 0.013 * math.cos(a), y + 0.013 + 0.013 * math.sin(a), 0.436) for a in (2 * math.pi * i / 12 for i in range(12))]
-    sec = [(0.0045 * math.cos(a), 0.0045 * math.sin(a)) for a in (2 * math.pi * i / 6 for i in range(6))]
-    p.sweep(ring, sec, up=(0, 0, 1), closed=True)
-    p.cyl((x, y, 0.404), (x, y, 0.436), 0.0055, n=8)
+    ring = [(x + 0.013 * math.cos(a), y + 0.013 + 0.013 * math.sin(a), 0.345) for a in (2 * math.pi * i / 12 for i in range(12))]
+    p.sweep(ring, [(0.0045 * math.cos(a), 0.0045 * math.sin(a)) for a in (2 * math.pi * i / 6 for i in range(6))], up=(0, 0, 1), closed=True)

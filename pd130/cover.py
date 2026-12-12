@@ -1,64 +1,52 @@
-"""The big black engine top cover: domed shell with rim and ribs, oil-filler notch, rubber mount points."""
+"""The Mk4-era (2000-2004) engine top cover, one object `pd_cover`, plus the oil filler cap that pokes through it.
+The cap, its neck and the dipstick are separate objects: they stay when the cover is taken off."""
 import math
 
 from mathutils import Vector as V
 
-XL, XR, HW, Z0 = -0.235, 0.255, 0.15, 0.335  # plan extent, half width, underside height
-XC, RHO = (XL + XR) / 2, 0.04  # centre, plan corner radius
-NOTCH = (-0.15, 0.036)  # oil filler cut-out: centre x, radius
-MOUNTS = ((-0.20, -0.095), (-0.20, 0.095), (0.215, -0.095), (0.215, 0.095))
-OIL_CAP = (-0.15, 0.13)
+from .mesh import fillet
+
+XL, XR, YR, YF, Z0 = -0.235, 0.255, -0.15, 0.235, 0.32  # plan extent and the flat underside
+XC, HX = (XL + XR) / 2, (XR - XL) / 2
+H0, RP = 0.435, 0.03  # top height at the middle, plan corner radius (= roll radius at the x ends)
+OIL = (-0.15, -0.075)  # filler hole / cap centre
+DIP = (-0.15, 0.191)  # dipstick hole centre (the handle ring sits here)
+PLATE = (0.05, -0.02, 0.28, 0.16)  # badge plate centre x, y and size: left plain
 
 
-def smooth(t):
-    t = min(max(t, 0.0), 1.0)
-    return t * t * (3 - 2 * t)
-
-
-def top(x, y):
-    """Height of the cover's top plateau."""
-    nx, ny = (x - XC) / ((XR - XL) / 2), y / HW
-    return 0.415 + 0.022 * (1 - nx * nx) * (1 - ny * ny) - 0.05 * smooth((y - 0.045) / 0.105) - 0.012 * smooth((-y - 0.09) / 0.06)
+def top_z(x, y):
+    """Height of the top between the rear roll and the front shoulder (the crowned plateau)."""
+    h = H0 - 0.010 * ((x - XC) / HX) ** 2
+    return h + 0.005 * (1 - abs(y + 0.03) / (0.12 if y < -0.03 else 0.125))
 
 
 def stations():
-    """x positions with the half width of the plan outline: rounded ends and the filler notch."""
-    xs = [(XL + RHO * (1 - math.cos(a)), HW - RHO + RHO * math.sin(a)) for a in (0, math.pi / 6, math.pi / 3, math.pi / 2)]
-    xs += [(XR - RHO * (1 - math.cos(a)), HW - RHO + RHO * math.sin(a)) for a in (math.pi / 2, math.pi / 3, math.pi / 6, 0)]
-    xs += [(x, HW) for x in (-0.11, -0.07, -0.03, 0.01, 0.05, 0.09, 0.13, 0.17, 0.205)]
-    xs += [(NOTCH[0] + d, HW) for d in (-0.036, -0.032, -0.02, 0, 0.02, 0.032, 0.036)]
-    return sorted(xs)
+    xs = [XL + d for d in (0, 0.004, 0.011, 0.02, 0.03)] + [-0.14, -0.075, -0.01, 0.055, 0.12, 0.185]
+    return xs + [XR - d for d in (0.03, 0.02, 0.011, 0.004, 0)]
 
 
-def section(x, hw):
-    nd = NOTCH[1] ** 2 - (x - NOTCH[0]) ** 2
-    yf = HW - (math.sqrt(nd) if nd > 0 else 0.0)
-    yb = -hw
-    if hw < HW:  # rounded end: both sides pull in
-        yf = min(yf, hw)
-    t = lambda y: top(x, y)
-    y0, y1 = yb + 0.02, yf - 0.05
-    pts = [(yb, Z0), (yb, t(yb)), (yb + 0.008, t(yb + 0.008) + 0.007)]
-    pts += [(y0 + (y1 - y0) * k / 6, t(y0 + (y1 - y0) * k / 6)) for k in range(7)]
-    pts += [(yf - 0.025, t(yf - 0.025) + 0.001), (yf - 0.01, t(yf - 0.01) + 0.005), (yf, t(yf)), (yf, Z0)]
-    return pts
+def section(x):
+    """(y, z) outline at x: rounded rear edge, arched top, steep front shoulder, a chin with the dipstick hole, front lip."""
+    h = H0 - 0.010 * ((x - XC) / HX) ** 2
+    d = min(x - XL, XR - x)
+    inset = RP - math.sqrt(RP * RP - (RP - d) ** 2) if d < RP else 0.0
+    path = [(YR, Z0), (YR, h), (-0.03, h + 0.005), (0.095, h), (0.145, 0.372), (YF, 0.343), (YF, Z0)]
+    pts = fillet(path, [0, 0.03, 0.05, 0.035, 0.03, 0.015, 0], 3)
+    yb, yf, sq = YR + inset, YF - inset, (H0 - Z0 - inset) / (H0 - Z0)
+    return [(yb + (p.x - YR) * (yf - yb) / (YF - YR), Z0 + (p.y - Z0) * sq) for p in pts]
 
 
 def build(sc):
-    p = sc.part("top_cover", "plastic")
-    p.skin([[V((x, y, z)) for y, z in section(x, hw)] for x, hw in stations()])
-    for x in (-0.07, 0.065, 0.19):  # raised cross ribs
-        path = [(x, y, top(x, y) + 0.001) for y in (-0.10 + 0.19 * k / 7 for k in range(8))]
-        p.sweep(path, [(-0.002, -0.004), (0.005, -0.004), (0.005, 0.004), (-0.002, 0.004)], up=(0, 0, 1))
-    for y in (-0.045, 0.02):  # raised long ribs
-        path = [(x, y, top(x, y) + 0.001) for x in (-0.19 + 0.38 * k / 9 for k in range(10))]
-        p.sweep(path, [(-0.002, -0.004), (0.005, -0.004), (0.005, 0.004), (-0.002, 0.004)], up=(0, 0, 1))
-    rubber = sc.part("cover_grommets", "rubber")
-    for x, y in MOUNTS:  # recessed collar with a rubber grommet in it
-        z = top(x, y)
-        p.lathe((x, y, z), (0, 0, 1), [(-0.006, 0.022), (0.004, 0.022), (0.004, 0.0165), (-0.003, 0.0165), (-0.003, 0)], n=10)
-        rubber.cyl((x, y, z - 0.003), (x, y, z + 0.003), 0.012, n=10)
-    ox, oy = OIL_CAP
-    sc.part("oil_neck", "alu").cyl((ox, oy, 0.30), (ox, oy, 0.362), 0.022, n=12)
-    sc.part("oil_cap", "plastic").lathe((ox, oy, 0.36), (0, 0, 1), [(0, 0.031), (0.012, 0.031), (0.018, 0.027), (0.026, 0.027), (0.029, 0.02), (0.029, 0)], n=14)
-    sc.part("oil_cap_ring", "yellow").lathe((ox, oy, 0.372), (0, 0, 1), [(0, 0.0275), (0, 0.0335), (0.006, 0.0335), (0.006, 0.0275)], n=14, closed=True)
+    p = sc.part("cover", "plastic")
+    p.skin([[V((x, y, z)) for y, z in section(x)] for x in stations()])
+    p.carve((OIL[0], OIL[1], 0.30), (OIL[0], OIL[1], 0.46), 0.0365)
+    p.carve((DIP[0], DIP[1], 0.28), (DIP[0], DIP[1], 0.46), 0.026)
+    zc = top_z(*OIL)  # raised collar round the filler hole
+    p.lathe((OIL[0], OIL[1], zc), (0, 0, 1), [(-0.010, 0.0355), (0.006, 0.0355), (0.006, 0.040), (0.003, 0.0435), (-0.010, 0.0435)], n=20, closed=True)
+    px, py, sx, sy = PLATE
+    zp = top_z(px, -0.03) + 0.003  # flat plate raised ~3 mm at its crown
+    p.box((px, py, zp - 0.008), (sx, sy, 0.016), bevel=0.0025)
+    z0 = 0.413  # filler cap: neck on the cam cover, black lid with a yellow band
+    sc.part("oil_neck", "plastic").cyl((OIL[0], OIL[1], 0.345), (OIL[0], OIL[1], z0 + 0.004), 0.028, n=12)
+    sc.part("oil_cap", "plastic").lathe((OIL[0], OIL[1], z0), (0, 0, 1), [(0, 0.031), (0.012, 0.031), (0.018, 0.027), (0.026, 0.027), (0.029, 0.02), (0.029, 0)], n=14)
+    sc.part("oil_cap_ring", "yellow").lathe((OIL[0], OIL[1], z0 + 0.012), (0, 0, 1), [(0, 0.0275), (0, 0.0335), (0.006, 0.0335), (0.006, 0.0275)], n=14, closed=True)
