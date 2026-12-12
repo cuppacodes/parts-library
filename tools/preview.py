@@ -67,7 +67,7 @@ def main():
     sc.camera = cam
     for suffix, hide_cover in sets:
         for o in objs:
-            o.hide_render = hide_cover and o.name == "pd_cover"
+            o.hide_render = hide_cover and o.name.startswith("pd_cover")
         for name in views:
             pos, lens, *aim = VIEWS[name]
             cam.location, cam.data.lens = pos, lens

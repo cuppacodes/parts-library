@@ -30,6 +30,15 @@ def rounded_rect(a0, a1, b0, b1, r, seg=3):
     return pts
 
 
+def densify(pts, step):
+    """Closed 2D outline with extra points so that no edge is longer than `step`."""
+    out = []
+    for a, b in zip(pts, pts[1:] + pts[:1]):
+        k = max(1, math.ceil(math.dist(a, b) / step))
+        out += [(a[0] + (b[0] - a[0]) * i / k, a[1] + (b[1] - a[1]) * i / k) for i in range(k)]
+    return out
+
+
 def superellipse(cy, cz, hy, hz, n=20, p=4.0):
     """2D rounded-square outline (y, z)."""
     out = []
@@ -124,6 +133,13 @@ class Part:
         if bevel:
             bmesh.ops.bevel(self.bm, geom=[e for e in self.bm.edges if e not in before], offset=bevel,
                             segments=seg, profile=0.5, affect='EDGES')
+
+    def gusset(self, o, u, v, length, h0, h1, w):
+        """Casting rib on a surface: starts at o, runs `length` along u, rises along v from h0 to h1, w thick (base sunk 3 mm)."""
+        o, u, v = Vector(o), Vector(u).normalized(), Vector(v).normalized()
+        s = u.cross(v) * (w / 2)
+        ring = lambda d, h: [o + u * d + v * z + s * k for z, k in ((-0.003, -1), (-0.003, 1), (h, 1), (h, -1))]
+        self.skin([ring(0, h0), ring(length, h1)])
 
     def cyl(self, a, b, r, r2=None, n=12, caps=True):
         a, b = Vector(a), Vector(b)

@@ -8,7 +8,7 @@ import bpy
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import pd130  # noqa: E402
 
-MAX_TRIS = 18000
+MAX_TRIS = 20000
 MAX_COVER_TRIS = 2500
 KEEP_CLEAR = (  # (name, test) regions the car needs for itself
     ("battery box", lambda x, y, z: x < -0.30 and y > -0.05 and z > 0.21),

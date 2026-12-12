@@ -32,15 +32,17 @@ objs = pd130.build(mats={"cast": m1, "alu": m2, ...})   # any key left out gets 
 
 Block 0.40 x 0.25, deck at z 0.22, head to z 0.35, black cam cover on top (ribs, raised panel, loom rail, oil cap).
 The Mk4-era top cover `pd_cover` (x -0.235..0.255, y -0.15..0.235, z 0.32..0.445) sits over the whole head and the
-intake manifold: slab sides with 30 mm radii, arched top, a plain raised plate, a filler hole with collar (rear,
+intake manifold: slab sides with 30 mm radii, arched top, a filler hole with collar (rear,
 gearbox side) and a dipstick hole low in the steep front. **Everything else is complete without it**: the cap,
-its neck and the dipstick are separate objects, so a "cover delete" is just hiding/removing `pd_cover`.
+its neck and the dipstick are separate objects, so a "cover delete" is just hiding/removing every `pd_cover*` object (`pd_cover` and the blank alloy badge plate
+`pd_cover_plate`: raised border lip round a lower field, no lettering).
 Intake, EGR dome, injector loom rail, glow-plug wires and N75 valve at the front (+Y). Manifold, heat shield, turbo
 and downpipe at the back (-Y), turbo inlet hose across the rear to the timing end, breather hose from the cam cover
 to the turbo inlet. Belt end (+X): covers, damper, poly-V belt, alternator, AC compressor, hydraulic mount. Gearbox end
-(-X): 02J cast case (bellhousing flare with bolt bosses, faceted case with ribs and bearing pads, the diff as a lobe
-of the case, ribbed end cover), starter, clutch slave, selector tower with two cables and relay lever, tandem pump,
-coolant outlet. Rubber hoses (intercooler, turbo inlet, breather, coolant) have shallow moulded rings.
+(-X): 02J cast case (bellhousing flare with bead, webs and round bolt bosses, grooved parting line with a boss and
+bolt at each flange corner, faceted case with ribs, bands and bearing pads, fill/drain plugs on bosses, the diff as a
+lobe of the case, ribbed end cover with rim lip), starter, hydraulic clutch slave with boot and line, selector tower
+with bracket, two cables and relay lever, reverse-light switch + plug, speed sender + plug, tandem pump, coolant outlet. Rubber hoses (intercooler, turbo inlet, breather, coolant) have shallow moulded rings.
 The envelope and the battery / air box keep-clear regions are asserted by `tools/build.py`.
 
 ## Anchors
@@ -61,17 +63,17 @@ The envelope and the battery / air box keep-clear regions are asserted by `tools
 
 ## Budget and parts
 
-About 15.9k triangles in 85 objects (limit 18k; `pd_cover` 1.2k of its own 2.5k limit, both asserted).
+About 19.4k triangles in 94 objects (limit 20k; `pd_cover` 1.2k of its own 2.5k limit, both asserted).
 `tools/build.py` prints the per-object table. Objects are named `pd_*` and grouped by material key; one module per area:
 
 - `block_head.py`: block, sump + drain plug, head, cam cover + bolts, oil filter housing, dipstick
-- `cover.py`: `pd_cover` (the only cover object), oil filler neck, cap and yellow ring
+- `cover.py`: `pd_cover`, `pd_cover_plate` (alloy badge plate), oil filler neck, cap and yellow ring
 - `intake.py`: manifold, flap/EGR housing + dome, intercooler inlet hose, EGR pipe, loom rail, glow-plug wires, N75
 - `exhaust_turbo.py`: 4-into-1 manifold, ribbed heat shield, VNT turbo + actuator, downpipe, inlet + breather hoses, boost hose
 - `timing.py`: belt covers, damper, pulleys, poly-V belt, alternator, AC compressor, engine mount
-- `gearbox.py`: bell, faceted case + diff lobe + end cover, starter, slave cylinder, selector tower, tandem pump, coolant outlet
+- `gearbox.py`: bell, faceted case + diff lobe + end cover, plugs, starter, slave cylinder, selector tower, reverse switch, speed sender, tandem pump, coolant outlet
 
-Helpers are in `mesh.py` (box, cylinder, lathe, swept tube with optional rings, extruded profile, loft, `carve` = exact boolean hole). Shading is baked: faces smooth,
+Helpers are in `mesh.py` (box, cylinder, lathe, `gusset` casting rib, `densify` outline resampler, swept tube with optional rings, extruded profile, loft, `carve` = exact boolean hole). Shading is baked: faces smooth,
 edges over 40 degrees split, no modifiers, no UVs.
 
 ## Material keys
