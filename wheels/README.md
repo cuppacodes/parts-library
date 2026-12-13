@@ -11,7 +11,7 @@ full wheel), base-yft HIGH / MEDIUM / LOW and no VERYLOW (the body carries wheel
 ## bf_steel.py
 
 `build(mats=None, brake=True)` -> one object: rim, vented disc, nuts, cap, valve and the drum brake behind it
-(~6.5k tris). Keys and dimensions in the module docstring. Self-check: `blender -b --python wheels/bf_steel.py`.
+(~5.1k tris). Keys and dimensions in the module docstring. Self-check: `blender -b --python wheels/bf_steel.py`.
 
 ## rockstar_tyre.py
 

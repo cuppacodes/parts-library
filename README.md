@@ -7,7 +7,7 @@ and maps its material keys to the car's materials.
 | folder | part | used by |
 |---|---|---|
 | `engines/pd130` | 1.9 PD turbo-diesel four + 02J transaxle, ~19k tris, cover on/off | BF Kaddi |
-| `wheels/bf_steel.py` | BF painted steel wheel (14" look, 8 vents, 4 nuts) + drum brake, ~6.5k tris | BF Kaddi |
+| `wheels/bf_steel.py` | BF painted steel wheel (14" look, 8 vents, 4 nuts) + drum brake, ~5.1k tris | BF Kaddi |
 | `wheels/rockstar_tyre.py` | Rockstar's tyre cut off a vanilla wheel, every LOD, fitted round any rim | BF Kaddi |
 
 ## Rules

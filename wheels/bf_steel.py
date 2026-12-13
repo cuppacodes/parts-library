@@ -1,5 +1,5 @@
 """BF painted steel wheel, 14 x 5.5J look (rim bead seat r 0.197, flanges to r 0.220, 0.18 m over the flanges), with
-the drum brake that shows through its vents. Procedural (bpy + bmesh), ~6.5k tris, no UVs: a car's export maps it.
+the drum brake that shows through its vents. Procedural (bpy + bmesh), ~5.1k tris, no UVs: a car's export maps it.
 
 Wheel space as vanilla GTA: hub at the origin, axle along x, outer face -x, metres. Mirror x for the right-hand side.
 Fit Rockstar's tyre round it with rockstar_tyre.fit(..., bead_r=0.206, ...): the bead tucks under the flanges.
@@ -17,6 +17,9 @@ import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
+# rim/disc sides: 48 keeps the 0.22 m flange within 0.5 mm of round (64 was 2.4k tris more for nothing);
+# brake parts sit behind the disc, seen through the vents only
+SEGS = 48
 PREVIEW = {"paint": (0.85, 0.85, 0.83), "steel": (0.6, 0.6, 0.62), "cap": (0.02, 0.02, 0.02), "rubber": (0.03, 0.03, 0.03),
            "drum": (0.12, 0.11, 0.10), "alu": (0.55, 0.56, 0.58)}
 
@@ -133,16 +136,16 @@ def build(mats=None, brake=True, name="bf_steel"):
     M = lambda k: _mat(mats, k)
     # built facing +x, mirrored at the end
     rim = _lathe("w_rim", [(0.214, -0.089), (0.201, -0.083), (0.197, -0.062), (0.197, 0.050), (0.199, 0.074),
-                           (0.205, 0.084), (0.212, 0.089), (0.218, 0.088), (0.220, 0.083)], 64, M("paint"))
+                           (0.205, 0.084), (0.212, 0.089), (0.218, 0.088), (0.220, 0.083)], SEGS, M("paint"))
     _solidify(rim, 0.003)
     disc = _lathe("w_disc", [(0.197, 0.030), (0.182, 0.032), (0.168, 0.038), (0.155, 0.042), (0.090, 0.046),
-                             (0.082, 0.052), (0.076, 0.060), (0.070, 0.063), (0.0, 0.063)], 64, M("paint"))
+                             (0.082, 0.052), (0.076, 0.060), (0.070, 0.063), (0.0, 0.063)], SEGS, M("paint"))
     _orient(disc, lambda c: Vector((1, 0, 0)))  # flat rings: the lathe's radial test can't tell
     _solidify(disc, 0.003)
     r0, r1 = 0.098, 0.150
     for i in range(8):  # trapezoid vents with rounded corners
         ac = 2 * math.pi * (i + 0.5) / 8
-        ring, n = [], 28
+        ring, n = [], 24  # 20 showed corners on the vent ends at 1 m
         for k in range(n):
             t = 2 * math.pi * k / n
             cu, su = math.cos(t), math.sin(t)
@@ -167,7 +170,7 @@ def build(mats=None, brake=True, name="bf_steel"):
             p.material_index = 1
     hf = 0.063
     o = [rim, disc, _lathe("w_cap", [(0.034, hf), (0.035, hf + 0.006), (0.031, hf + 0.013), (0.018, hf + 0.016),
-                                     (0.0, hf + 0.0165)], 32, M("cap"))]
+                                     (0.0, hf + 0.0165)], 24, M("cap"))]
     for i in range(4):  # 4 nuts on washers
         a = math.pi / 4 + i * math.pi / 2
         cy, cz = 0.054 * math.cos(a), 0.054 * math.sin(a)
@@ -179,10 +182,10 @@ def build(mats=None, brake=True, name="bf_steel"):
     ob.data.flip_normals()
     ob.data.shade_smooth()  # smooth all over: the nuts read as domed and bright, the pressed edges soft
     if brake:  # flat shaded: drum + machined face spin with the wheel behind the vents; the backing plate closes the barrel
-        b = [_cylinder("brake_drum", 0.010, 0, 0, 0.125, 0.070, M("drum"), 32),
-             _cylinder("brake_face", -0.026, 0, 0, 0.118, 0.004, M("alu"), 32),
-             _cylinder("brake_hub", -0.030, 0, 0, 0.055, 0.012, M("steel"), 24),
-             _cylinder("backing_plate", 0.055, 0, 0, 0.150, 0.006, M("rubber"), 32)]
+        b = [_cylinder("brake_drum", 0.010, 0, 0, 0.125, 0.070, M("drum"), 24),
+             _cylinder("brake_face", -0.026, 0, 0, 0.118, 0.004, M("alu"), 24),
+             _cylinder("brake_hub", -0.030, 0, 0, 0.055, 0.012, M("steel"), 16),
+             _cylinder("backing_plate", 0.055, 0, 0, 0.150, 0.006, M("rubber"), 24)]
         ob = _join([ob] + b, name)
     return ob
 
@@ -194,4 +197,4 @@ if __name__ == "__main__":  # blender -b --python wheels/bf_steel.py: build and 
     tris = sum(len(p.vertices) - 2 for p in ob.data.polygons)
     print("[bf_steel] r %.3f x %.3f..%.3f tris %d mats %s" % (r, min(v.x for v in vs), max(v.x for v in vs), tris,
                                                              [m.name for m in ob.data.materials]))
-    assert abs(r - 0.220) < 0.002 and tris < 8000, (r, tris)
+    assert abs(r - 0.220) < 0.002 and tris < 5200, (r, tris)
