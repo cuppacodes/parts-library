@@ -177,14 +177,13 @@ def build(mats=None, brake=True, name="bf_steel"):
     ob = _join(o, name)
     ob.data.transform(Matrix.Scale(-1, 4, (1, 0, 0)))
     ob.data.flip_normals()
-    if brake:  # drum + machined face spin with the wheel behind the vents; the backing plate closes the barrel
+    ob.data.shade_smooth()  # smooth all over: the nuts read as domed and bright, the pressed edges soft
+    if brake:  # flat shaded: drum + machined face spin with the wheel behind the vents; the backing plate closes the barrel
         b = [_cylinder("brake_drum", 0.010, 0, 0, 0.125, 0.070, M("drum"), 32),
              _cylinder("brake_face", -0.026, 0, 0, 0.118, 0.004, M("alu"), 32),
              _cylinder("brake_hub", -0.030, 0, 0, 0.055, 0.012, M("steel"), 24),
              _cylinder("backing_plate", 0.055, 0, 0, 0.150, 0.006, M("rubber"), 32)]
         ob = _join([ob] + b, name)
-    ob.data.shade_smooth()
-    ob.data.set_sharp_from_angle(angle=math.radians(50))
     return ob
 
 
