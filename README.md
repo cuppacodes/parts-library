@@ -10,6 +10,7 @@ and maps its material keys to the car's materials.
 | `wheels/bf_steel.py` | BF painted steel wheel (14" look, 8 vents, 4 nuts) + drum brake, ~5.1k tris | BF Kaddi |
 | `wheels/rockstar_tyre.py` | Rockstar's tyre cut off a vanilla wheel, every LOD, fitted round any rim | BF Kaddi |
 | `props/cargo.py` | cargo props: 20 l jerry can + rack holder, recovery board, 750 mm road cone (~0.4-1.0k tris each) | BF Kaddi |
+| `props/fittings.py` | bolt-on fittings: round driving lamp (bezel proud of the glass), hollow chrome exhaust tip with insert, 52 mm gauge | BF Kaddi |
 | `lib/pipe_router.py` | A* pipe/hose router through a box (an engine bay) round BVH obstacles and earlier runs; `setup(ground, lo, hi)` first | BF Kaddi |
 | `tools/yft_stats.py` | bones, models, collisions, windows and tris per LOD of a built .yft (Sollumz) | BF Kaddi |
 | `tools/vehicle_windows.py` | count a built .yft's vehicle_windows (breakable glass), gen8 or gen9 | BF Kaddi |
