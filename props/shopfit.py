@@ -1,5 +1,5 @@
-"""Shop and kitchen fittings for an interior (MLO): a run of glass showcase counters, wall bays or gondolas of shelving,
-signs, a fitted kitchen run. Every piece is an axis-aligned box, as in bar.py, so a room build feeds them straight into
+"""Shop, kitchen and bathroom fittings for an interior (MLO): a run of glass showcase counters, wall bays or gondolas of
+shelving, signs, a fitted kitchen run, a walk-in shower. Every piece is an axis-aligned box, as in bar.py, so a room build feeds them straight into
 its own mesh, UVs and collision; `build` makes Blender objects (no UVs) for previews. Importing this module does not
 need bpy.
 
@@ -12,22 +12,24 @@ Sign board (`sign`): flat on a wall, or hung from the ceiling on two rods with a
 texture across each whole face (tools/sign_tex.py draws one from text).
 Kitchen run (`kitchen`): base units with a drawer over a door on a recessed plinth, a worktop and upstand, an inset
 steel sink with a drainer and a mixer tap, wall cupboards; appliances stand on the worktop at z = WORKTOP.
+Walk-in shower (`shower`): a corner tray, a frameless glass screen with an entry gap, a rain head and a valve.
 
 Frames, metres, floor z = 0:
   counter  staff side on the plane y = 0, customers at -y; x = 0..length
   bay      the wall behind it is the plane y = 0, the room at -y; x = 0..length
   sign     on a wall: the wall is y = 0, the room at -y; hung: centred on y = 0; x = 0..length
   kitchen  the wall behind it is the plane y = 0, the room at -y; x = 0..length
+  shower   the same; the corner's other wall at the end away from the entry
 
 Material keys (`mats` maps them; a key left out gets a plain preview material):
   body   cabinet base, service sections, bay back panel, kitchen units and doors      plinth  plinths
-  top    service worktops, the kitchen worktop and upstand    deck    the cases' deck   shelf  bay shelves and base
-  frame  aluminium frame, bay uprights, sign edges, rods, kitchen handles, sink and tap
+  top    service worktops, the kitchen worktop and upstand, the shower tray    deck    the cases' deck   shelf  bay shelves and base
+  frame  aluminium frame, bay uprights, sign edges, rods, kitchen handles, sink and tap, shower fittings
   glass  panes, both faces drawn: a room build gives them its own glass shader
   face   a sign's artwork faces: UVs (the room build's) span the whole image, upright, read from in front
 
 Tris: ~240 for a 5-module counter (4 cases, 1 service section); ~95 for a 3.6 m bay of four shelves; 10-28 a sign;
-~410 for a 2.7 m kitchen run with a sink and wall cupboards.
+~410 for a 2.7 m kitchen run with a sink and wall cupboards; ~70 a shower.
 """
 import os
 import sys
@@ -188,6 +190,32 @@ def kitchen_collision(length, wall=()):
     return [((0, -KIT_D - 0.03, 0), (length, 0, WORKTOP), "solid")] + [((a, -WALL_D, WALL_Z[0]), (b, 0, WALL_Z[1]), "solid") for a, b in wall]
 
 
+def shower(length, depth=0.9, entry="start", gap=0.6):
+    """[(lo, hi, key, faces)] of a walk-in shower in a corner: a stone tray with a steel drain, a frameless glass screen
+    on the room side from the corner to `gap` short of the entry end ("start": x = 0, "end": x = length) in a steel foot
+    channel with a stay bar to the wall, a rain head on a wall arm and a mixer valve. The end away from the entry stands
+    against the corner's other wall."""
+    L, T = length, 0.04
+    s0, s1 = (gap, L) if entry == "start" else (0, L - gap)
+    e = s0 if entry == "start" else s1                                    # the screen's free edge
+    c = (s0 + s1) / 2
+    return [((0, -depth, 0), (L, 0, T), "top", "tsew"),
+            ((0.1, -0.13, T), (L - 0.1, -0.07, T + 0.002), "frame", "t"),
+            ((s0, -depth, T), (s1, -depth + PANE, T + 2.0), "glass", "ns" + ("w" if entry == "start" else "e")),
+            ((s0, -depth - 0.012, T), (s1, -depth + PANE + 0.012, T + 0.03), "frame", "tnsew"),
+            ((e - 0.01, -depth + PANE, T + 1.9), (e + 0.01, 0, T + 1.92), "frame", "tbew"),   # stay bar
+            ((c - 0.015, -0.4, 2.13), (c + 0.015, 0, 2.16), "frame", "tbsew"),                    # arm and rain head
+            ((c - 0.15, -0.55, 2.11), (c + 0.15, -0.25, 2.13), "frame", "tbnsew"),
+            ((c - 0.07, -0.02, 1.0), (c + 0.07, 0, 1.14), "frame", "tsew"),                       # valve and its lever
+            ((c - 0.01, -0.07, 1.06), (c + 0.01, -0.02, 1.08), "frame", "tbsew")]
+
+
+def shower_collision(length, depth=0.9, entry="start", gap=0.6):
+    """[(lo, hi, "glass")]: the screen. The 4 cm tray has none, so the floor under it keeps its room ID."""
+    s0, s1 = (gap, length) if entry == "start" else (0, length - gap)
+    return [((s0, -depth, 0), (s1, -depth + PANE, 2.04), "glass")]
+
+
 def mirror(bxs):
     """`bay` boxes reflected through y = 0 (n and s faces swapped): the other half of a gondola."""
     sw = str.maketrans("ns", "sn")
@@ -250,9 +278,10 @@ if __name__ == "__main__":  # blender -b --python shopfit.py: build each fitting
     t5 = _check(sign(1.6, 0.4, 2.4, 3.2), (0, -BOARD / 2, 2.4), (1.6, BOARD / 2, 3.2), "hung sign")
     t6 = _check(kitchen(2.7, 1.2, ((0, 2.7),)), (0, -KIT_D - 0.03, 0), (2.7, 0, WALL_Z[1]), "kitchen")
     t7 = _check(kitchen(1.8), (0, -KIT_D - 0.03, 0), (1.8, 0, WORKTOP + 0.1), "kitchen, no sink")
+    t8 = _check(shower(1.8, 1.0) + shower(1.8, 1.0, "end"), (0, -1.0 - 0.012, 0), (1.8, 0, 2.16), "shower")
     try:
         kitchen(1.0, 0.2)
         raise SystemExit("a sink off the end of the run was accepted")
     except AssertionError:
         pass
-    print("[shopfit] ok: counter %d tris, bay %d, gondola %d, signs %d / %d, kitchen %d / %d" % (t1, t2, t3, t4, t5, t6, t7))
+    print("[shopfit] ok: counter %d tris, bay %d, gondola %d, signs %d / %d, kitchen %d / %d, showers %d" % (t1, t2, t3, t4, t5, t6, t7, t8))
