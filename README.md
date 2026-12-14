@@ -27,3 +27,8 @@ a plain clone in an untracked MLO build), imports the part and maps its material
 - No maker badges or lettering.
 - Each part documents its frame (origin, axes, true metres), material keys and tri budget, and has a self-check
   (`blender -b --python <part>`) that builds it and asserts its envelope.
+
+## Licence
+
+The code is licensed under the GNU GPL v3 (see `LICENSE`). The reference photos in `engines/*/refs/` are Wikimedia
+Commons files under their own licences, credited in each `refs/README.md`.
