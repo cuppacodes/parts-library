@@ -7,7 +7,7 @@ a plain clone in an untracked MLO build), imports the part and maps its material
 | folder | part | used by |
 |---|---|---|
 | `engines/pd130` | 1.9 PD turbo-diesel four + 02J transaxle, ~19k tris, cover on/off | BF Kaddi |
-| `engines/detroit_6071.py` | GM Detroit Diesel 6-71 two-stroke straight six: Roots blower, oil-bath cleaner, exhaust log, fan; ~2.6k tris | Skiver Runt |
+| `engines/detroit_6071.py` | GM Detroit Diesel 6-71 two-stroke straight six, four detail levels: cast block with hand-hole covers, two-piece rocker cover, ribbed Roots blower with governor and throttle linkage, oil-bath cleaner, exhaust log with studded ports, water manifold and thermostat, fuel filters and lines, dynamo, starter, belts and twisted-blade fan; ~13k / 4k / 1.9k / 0.85k tris | Skiver Runt |
 | `wheels/bf_steel.py` | BF painted steel wheel (14" look, 8 vents, 4 nuts) + drum brake, ~5.1k tris | BF Kaddi |
 | `wheels/rockstar_tyre.py` | Rockstar's tyre cut off a vanilla wheel, every LOD, fitted round any rim | BF Kaddi |
 | `props/cargo.py` | cargo props: 20 l jerry can + rack holder, recovery board, 750 mm road cone (~0.4-1.0k tris each) | BF Kaddi |
