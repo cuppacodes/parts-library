@@ -1,4 +1,4 @@
-"""Shop fittings for an interior (MLO): a run of glass showcase counters, and wall bays or gondolas of shelving. Every
+"""Shop fittings for an interior (MLO): a run of glass showcase counters, wall bays or gondolas of shelving, signs. Every
 piece is an axis-aligned box, as in bar.py, so a room build feeds them straight into its own mesh, UVs and collision;
 `build` makes Blender objects (no UVs) for previews. Importing this module does not need bpy.
 
@@ -7,17 +7,21 @@ and lid glass in an aluminium frame, with solid service sections (a worktop for 
 Stock stands on the deck at `counter_slots`.
 Wall bay (`bay`): a back panel on a plinth, uprights every ~`bay` metres and shelves across; `bay_slots` gives the
 surfaces stock stands on. `mirror` makes the other half of a free-standing gondola (two bays back to back on y = 0).
+Sign board (`sign`): flat on a wall, or hung from the ceiling on two rods with artwork both sides; the artwork is a
+texture across each whole face (tools/sign_tex.py draws one from text).
 
 Frames, metres, floor z = 0:
   counter  staff side on the plane y = 0, customers at -y; x = 0..length
   bay      the wall behind it is the plane y = 0, the room at -y; x = 0..length
+  sign     on a wall: the wall is y = 0, the room at -y; hung: centred on y = 0; x = 0..length
 
 Material keys (`mats` maps them; a key left out gets a plain preview material):
   body   cabinet base, service sections, bay back panel     plinth  plinths          top    service worktops
-  frame  aluminium frame, bay uprights                      deck    the cases' deck   shelf  bay shelves and base
+  frame  aluminium frame, bay uprights, sign edges, rods    deck    the cases' deck   shelf  bay shelves and base
   glass  panes, both faces drawn: a room build gives them its own glass shader
+  face   a sign's artwork faces: UVs (the room build's) span the whole image, upright, read from in front
 
-Tris: ~240 for a 5-module counter (4 cases, 1 service section); ~95 for a 3.6 m bay of four shelves.
+Tris: ~240 for a 5-module counter (4 cases, 1 service section); ~95 for a 3.6 m bay of four shelves; 10-28 a sign.
 """
 import os
 import sys
@@ -31,9 +35,10 @@ PROUD = 0.002                         # frame rails stand this far out of the ba
 BAY_D, BAY_H = 0.4, 2.4               # wall bay shelf depth and height
 SHELVES = (0.55, 1.0, 1.45, 1.9)      # shelf undersides
 BASE = 0.12                           # top of a bay's base shelf
+BOARD, ROD = 0.025, 0.008             # sign board thickness, hanging rod section
 
 PREVIEW = {"body": (0.92, 0.92, 0.9), "plinth": (0.05, 0.05, 0.05), "frame": (0.7, 0.7, 0.72), "deck": (0.03, 0.03, 0.04),
-           "glass": (0.6, 0.7, 0.75), "top": (0.85, 0.85, 0.85), "shelf": (0.95, 0.95, 0.95)}
+           "glass": (0.6, 0.7, 0.75), "top": (0.85, 0.85, 0.85), "shelf": (0.95, 0.95, 0.95), "face": (0.97, 0.78, 0.0)}
 
 
 def spans(length, cases):
@@ -114,6 +119,17 @@ def bay_slots(shelves=SHELVES, depth=BAY_D):
     return [(z, -(depth + 0.02) / 2) for z in (BASE, *[s + 0.025 for s in shelves])]
 
 
+def sign(length, height, z, ceil=None):
+    """[(lo, hi, key, faces)] of a sign board `height` tall, its bottom at z: on the wall (ceil None), artwork on the
+    room side; or hung on two rods up to a ceiling at ceil, artwork both sides."""
+    if ceil is None:
+        lo, hi = (0, -BOARD, z), (length, 0, z + height)
+        return [(lo, hi, "face", "s"), (lo, hi, "frame", "tbew")]
+    lo, hi = (0, -BOARD / 2, z), (length, BOARD / 2, z + height)
+    return [(lo, hi, "face", "ns"), (lo, hi, "frame", "tbew")] + [
+        ((x - ROD / 2, -ROD / 2, z + height), (x + ROD / 2, ROD / 2, ceil), "frame", "nsew") for x in (0.1 * length, 0.9 * length)]
+
+
 def mirror(bxs):
     """`bay` boxes reflected through y = 0 (n and s faces swapped): the other half of a gondola."""
     sw = str.maketrans("ns", "sn")
@@ -172,4 +188,6 @@ if __name__ == "__main__":  # blender -b --python shopfit.py: build a counter, a
     t2 = _check(bay(3.6), (0, -BAY_D, 0), (3.6, 0, BAY_H), "bay")
     t3 = _check(bay(2.4, height=1.4, shelves=(0.55, 0.95)) + mirror(bay(2.4, height=1.4, shelves=(0.55, 0.95))),
                 (0, -BAY_D, 0), (2.4, BAY_D, 1.4), "gondola")
-    print("[shopfit] ok: counter %d tris, bay %d, gondola %d" % (t1, t2, t3))
+    t4 = _check(sign(1.6, 0.4, 2.4), (0, -BOARD, 2.4), (1.6, 0, 2.8), "wall sign")
+    t5 = _check(sign(1.6, 0.4, 2.4, 3.2), (0, -BOARD / 2, 2.4), (1.6, BOARD / 2, 3.2), "hung sign")
+    print("[shopfit] ok: counter %d tris, bay %d, gondola %d, signs %d / %d" % (t1, t2, t3, t4, t5))
