@@ -1,8 +1,8 @@
 # vehicle-parts
 
-Reusable parts for GTA V / FiveM vehicle builds, made in Blender by Python (bpy + bmesh). Each part stands on its
-own: a car's build pulls this repo in as a git submodule (`cuppacodes/bfkaddi` has it at `parts/`), imports the part
-and maps its material keys to the car's materials.
+Reusable parts and custom props for GTA V / FiveM builds (vehicles and MLO interiors), made in Blender by Python
+(bpy + bmesh). Each part stands on its own: a build pulls this repo in at `parts/` (a git submodule: `cuppacodes/bfkaddi`;
+a plain clone in an untracked MLO build), imports the part and maps its material keys to its own materials.
 
 | folder | part | used by |
 |---|---|---|
@@ -11,17 +11,19 @@ and maps its material keys to the car's materials.
 | `wheels/rockstar_tyre.py` | Rockstar's tyre cut off a vanilla wheel, every LOD, fitted round any rim | BF Kaddi |
 | `props/cargo.py` | cargo props: 20 l jerry can + rack holder, recovery board, 750 mm road cone (~0.4-1.0k tris each) | BF Kaddi |
 | `props/fittings.py` | bolt-on fittings: round driving lamp (bezel proud of the glass), hollow chrome exhaust tip with insert, 52 mm gauge | BF Kaddi |
+| `props/bar.py` | built-in home bar: back bar (cabinets, stone top, splashback, two shelves) + counter with foot rail, ~170 tris; axis-aligned boxes a room build feeds into its own mesh, plus collision boxes and footprints (imports without bpy) | walkin_aprt (MLO) |
 | `lib/pipe_router.py` | A* pipe/hose router through a box (an engine bay) round BVH obstacles and earlier runs; `setup(ground, lo, hi)` first | BF Kaddi |
 | `tools/yft_stats.py` | bones, models, collisions, windows and tris per LOD of a built .yft (Sollumz) | BF Kaddi |
 | `tools/vehicle_windows.py` | count a built .yft's vehicle_windows (breakable glass), gen8 or gen9 | BF Kaddi |
 | `tools/lodpairs.py` | LOD n vs n+1 side by side at the switch distances, from preview renders | BF Kaddi |
+| `tools/contact_sheet.py` | labelled grid of the preview renders in a folder (regex, columns, tile width) | walkin_aprt (MLO) |
 
 ## Rules
 
 - Procedural or our own work only: no bought, downloaded or ripped meshes and textures in here.
 - Rockstar's data never goes in git. Parts that build on it (`rockstar_tyre`) read the car's own local dumps.
 - Swappable stock parts are Rockstar's (the game's own tyres, mod-shop wheels, steering wheels, knobs...): reuse
-  them, don't model them. Model what the game doesn't have, and put anything another car could use here.
+  them, don't model them. Model what the game doesn't have, and put anything another car or interior could use here.
 - No maker badges or lettering.
 - Each part documents its frame (origin, axes, true metres), material keys and tri budget, and has a self-check
   (`blender -b --python <part>`) that builds it and asserts its envelope.
