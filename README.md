@@ -1,4 +1,4 @@
-# vehicle-parts
+# parts-library
 
 Reusable parts and custom props for GTA V / FiveM builds (vehicles and MLO interiors), made in Blender by Python
 (bpy + bmesh). Each part stands on its own: a build pulls this repo in at `parts/` (a git submodule: `cuppacodes/bfkaddi`, `cuppacodes/skiver-runt`;

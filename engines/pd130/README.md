@@ -3,7 +3,7 @@
 A procedural, game-budget Blender model of a 1.9 litre pumpe-düse (PD) turbo-diesel four, 130 PS (EA188 "PD130"
 layout), with its 5-speed transaxle. Built entirely by Python (bpy + bmesh), no bought or downloaded meshes.
 No maker badges or lettering. Made for the BF Kaddi van (private repo `cuppacodes/bfkaddi`, which pulls
-`vehicle-parts` in as a git submodule), but it stands on its own.
+`parts-library` in as a git submodule), but it stands on its own.
 
 ## Use
 
@@ -18,7 +18,7 @@ python tools/tile.py out/sheet.png out/previews/*.png         # tile PNGs into a
 From another Blender script:
 
 ```python
-import sys; sys.path.insert(0, "<vehicle-parts>/engines/pd130")
+import sys; sys.path.insert(0, "<parts-library>/engines/pd130")
 import pd130
 objs = pd130.build(mats={"cast": m1, "alu": m2, ...})   # any key left out gets a plain preview material
 ```
