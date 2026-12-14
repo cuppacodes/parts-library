@@ -1,18 +1,20 @@
 # vehicle-parts
 
 Reusable parts and custom props for GTA V / FiveM builds (vehicles and MLO interiors), made in Blender by Python
-(bpy + bmesh). Each part stands on its own: a build pulls this repo in at `parts/` (a git submodule: `cuppacodes/bfkaddi`;
+(bpy + bmesh). Each part stands on its own: a build pulls this repo in at `parts/` (a git submodule: `cuppacodes/bfkaddi`, `cuppacodes/skiver-runt`;
 a plain clone in an untracked MLO build), imports the part and maps its material keys to its own materials.
 
 | folder | part | used by |
 |---|---|---|
 | `engines/pd130` | 1.9 PD turbo-diesel four + 02J transaxle, ~19k tris, cover on/off | BF Kaddi |
+| `engines/detroit_6071.py` | GM Detroit Diesel 6-71 two-stroke straight six: Roots blower, oil-bath cleaner, exhaust log, fan; ~2.6k tris | Skiver Runt |
 | `wheels/bf_steel.py` | BF painted steel wheel (14" look, 8 vents, 4 nuts) + drum brake, ~5.1k tris | BF Kaddi |
 | `wheels/rockstar_tyre.py` | Rockstar's tyre cut off a vanilla wheel, every LOD, fitted round any rim | BF Kaddi |
 | `props/cargo.py` | cargo props: 20 l jerry can + rack holder, recovery board, 750 mm road cone (~0.4-1.0k tris each) | BF Kaddi |
 | `props/fittings.py` | bolt-on fittings: round driving lamp (bezel proud of the glass), hollow chrome exhaust tip with insert, 52 mm gauge | BF Kaddi |
 | `props/bar.py` | built-in home bar: back bar (cabinets, stone top, splashback, two shelves) + counter with foot rail, ~170 tris; axis-aligned boxes a room build feeds into its own mesh, plus collision boxes and footprints (imports without bpy) | walkin_aprt (MLO) |
 | `lib/pipe_router.py` | A* pipe/hose router through a box (an engine bay) round BVH obstacles and earlier runs; `setup(ground, lo, hi)` first | BF Kaddi |
+| `lib/geo.py` | bmesh Builder (boxes, cylinders, tubes, revolves, sheets, plates, bolts; world-scaled UVs, light-id vertex alpha, `xform` placement) + shape helpers | Skiver Runt |
 | `tools/yft_stats.py` | bones, models, collisions, windows and tris per LOD of a built .yft (Sollumz) | BF Kaddi |
 | `tools/vehicle_windows.py` | count a built .yft's vehicle_windows (breakable glass), gen8 or gen9 | BF Kaddi |
 | `tools/lodpairs.py` | LOD n vs n+1 side by side at the switch distances, from preview renders | BF Kaddi |
