@@ -13,12 +13,14 @@ a plain clone in an untracked MLO build), imports the part and maps its material
 | `props/cargo.py` | cargo props: 20 l jerry can + rack holder, recovery board, 750 mm road cone (~0.4-1.0k tris each) | BF Kaddi |
 | `props/fittings.py` | bolt-on fittings: round driving lamp (bezel proud of the glass), hollow chrome exhaust tip with insert, 52 mm gauge | BF Kaddi |
 | `props/bar.py` | built-in home bar: back bar (cabinets, stone top, splashback, two shelves) + counter with foot rail, ~170 tris; axis-aligned boxes a room build feeds into its own mesh, plus collision boxes and footprints (imports without bpy) | walkin_aprt (MLO) |
+| `props/shopfit.py` | shop fittings: glass showcase counter runs (aluminium-framed cases on a cabinet base, service sections for tills), wall bays and gondolas of shelving, ~240 tris a 5-module counter; boxes, collision and stock slots like `bar.py` (imports without bpy) | walkin_aprt (MLO) |
 | `lib/pipe_router.py` | A* pipe/hose router through a box (an engine bay) round BVH obstacles and earlier runs; `setup(ground, lo, hi)` first | BF Kaddi |
 | `lib/geo.py` | bmesh Builder (boxes, cylinders, tubes, revolves, sheets, plates, bolts; world-scaled UVs, light-id vertex alpha, `xform` placement) + shape helpers | Skiver Runt |
 | `tools/yft_stats.py` | bones, models, collisions, windows and tris per LOD of a built .yft (Sollumz) | BF Kaddi |
 | `tools/vehicle_windows.py` | count a built .yft's vehicle_windows (breakable glass), gen8 or gen9 | BF Kaddi |
 | `tools/lodpairs.py` | LOD n vs n+1 side by side at the switch distances, from preview renders | BF Kaddi |
 | `tools/contact_sheet.py` | labelled grid of the preview renders in a folder (regex, columns, tile width) | walkin_aprt (MLO) |
+| `tools/prop_lineup.py` | prop lineup: each exported vanilla model (Sollumz XML) in a three-quarter view on a 1 m grid, diffuse textures from its folder or a shared one, LODs hidden | walkin_aprt (MLO) |
 
 ## Rules
 
