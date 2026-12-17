@@ -12,6 +12,7 @@ Sign board (`sign`): flat on a wall, or hung from the ceiling on two rods with a
 texture across each whole face (tools/sign_tex.py draws one from text).
 Kitchen run (`kitchen`): base units with a drawer over a door on a recessed plinth, a worktop and upstand, an inset
 steel sink with a drainer and a mixer tap, wall cupboards; appliances stand on the worktop at z = WORKTOP.
+Kitchen island (`island`): base units on both long sides, one worktop with a 0.25 m overhang on the guests' side.
 Walk-in shower (`shower`): a corner tray, a frameless glass screen with an entry gap, a rain head and a valve.
 
 Frames, metres, floor z = 0:
@@ -46,6 +47,7 @@ BASE = 0.12                           # top of a bay's base shelf
 BOARD, ROD = 0.025, 0.008             # sign board thickness, hanging rod section
 KIT_D, WORKTOP, KICK = 0.6, 0.92, 0.1 # kitchen base units: depth, worktop height, plinth height
 WALL_D, WALL_Z = 0.33, (1.45, 2.2)    # kitchen wall cupboards: depth, bottom and top
+ISLAND_OVER = 0.25                    # a kitchen island's worktop overhang on its guests' side
 
 PREVIEW = {"body": (0.92, 0.92, 0.9), "plinth": (0.05, 0.05, 0.05), "frame": (0.7, 0.7, 0.72), "deck": (0.03, 0.03, 0.04),
            "glass": (0.6, 0.7, 0.75), "top": (0.85, 0.85, 0.85), "shelf": (0.95, 0.95, 0.95), "face": (0.97, 0.78, 0.0)}
@@ -110,9 +112,10 @@ def counter_slots(length=3.6, cases="ggg", per=2):
             [((i + 0.5) * w, -DEPTH / 2) for i, k in enumerate(cases) if k == "s"])
 
 
-def bay(length=3.6, bay=1.2, height=BAY_H, shelves=SHELVES, depth=BAY_D):
+def bay(length=3.6, bay=1.2, height=BAY_H, shelves=SHELVES, depth=BAY_D, glaze=False):
     """[(lo, hi, key, faces)] of a wall bay: plinth, base shelf, back panel, uprights at both ends and every ~bay m
-    between, shelves across."""
+    between, shelves across. glaze=True closes the front as a glazed cabinet: a glass pane (key "glass") per bay in a
+    frame (top and bottom rails, uprights at each joint) just in front of the shelves, F proud of the base."""
     n = max(1, round(length / bay))
     out = [((0.03, -depth + 0.05, 0), (length - 0.03, 0, 0.08), "plinth", "sew"),
            ((0, -depth, 0.08), (length, 0, BASE), "shelf", "tsew"),
@@ -121,6 +124,12 @@ def bay(length=3.6, bay=1.2, height=BAY_H, shelves=SHELVES, depth=BAY_D):
         x = i * length / n
         out.append(((max(0, x - 0.015), -0.035, BASE), (min(length, x + 0.015), -0.02, height), "frame", "tsew"))
     out += [((0.015, -depth, z), (length - 0.015, -0.02, z + 0.025), "shelf", "tbsew") for z in shelves]
+    if glaze:
+        y0, y1, c = -depth - F, -depth, -depth - F / 2
+        out += [((0, y0, 0.08), (length, y1, BASE), "frame", "tbnsew"), ((0, y0, height - F), (length, y1, height), "frame", "tbnsew")]
+        out += [((i * length / n - F / 2 if i else 0, y0, BASE), (i * length / n + F / 2 if i < n else length, y1, height - F), "frame", "nsew")
+                for i in range(n + 1)]
+        out += [((F / 2, c - PANE / 2, BASE), (length - F / 2, c + PANE / 2, height - F), "glass", "ns")]
     return out
 
 
@@ -188,6 +197,32 @@ def kitchen(length, sink=None, wall=(), unit=0.6):
 def kitchen_collision(length, wall=()):
     """[(lo, hi, "solid")]: the base run to the worktop's front edge, each stretch of wall cupboards."""
     return [((0, -KIT_D - 0.03, 0), (length, 0, WORKTOP), "solid")] + [((a, -WALL_D, WALL_Z[0]), (b, 0, WALL_Z[1]), "solid") for a, b in wall]
+
+
+def island(length=3.5, depth=0.9):
+    """[(lo, hi, key, faces)] of a kitchen island: base units (a drawer over a door, bar handles) on both long sides on a
+    recessed plinth, one worktop 0.92 m high (key "top") overhanging 0.25 m on the -y side. Frame: the +y long face is the
+    plane y = 0, the overhang side at -y; x = 0..length. `island_collision` gives the solids."""
+    L, D, T0, G = length, depth, WORKTOP - 0.04, 0.003
+    out = [((0.02, -D + 0.06, 0), (L - 0.02, -0.06, KICK), "plinth", "nsew"),
+           ((0, -D + 0.02, KICK), (L, -0.02, T0), "body", "nsew"),
+           ((0, -D - ISLAND_OVER, T0), (L, 0, WORKTOP), "top", "tbnsew")]
+    n = max(1, round(L / 0.6))
+    dz = T0 - 0.17
+    for i in range(n):
+        x0, x1 = i * L / n, (i + 1) * L / n
+        xc = (x0 + x1) / 2
+        for y0, y1, f, hy in ((-D, -D + 0.02, "s", (-D - 0.025, -D)), (-0.02, 0, "n", (0, 0.025))):
+            out += [((x0 + G, y0, dz + G), (x1 - G, y1, T0 - G), "body", f + "ew"),
+                    ((x0 + G, y0, KICK + G), (x1 - G, y1, dz - G), "body", f + "bew")]
+            out += [((xc - 0.08, hy[0], z - 0.01), (xc + 0.08, hy[1], z + 0.01), "frame", "tb" + f + "ew") for z in ((dz + T0) / 2, dz - 0.06)]
+    return out
+
+
+def island_collision(length=3.5, depth=0.9):
+    """[(lo, hi, "solid")]: the base to the worktop's underside, the worktop with its overhang."""
+    return [((0, -depth, 0), (length, 0, WORKTOP - 0.04), "solid"),
+            ((0, -depth - ISLAND_OVER, WORKTOP - 0.04), (length, 0, WORKTOP), "solid")]
 
 
 def shower(length, depth=0.9, entry="start", gap=0.6):
@@ -279,9 +314,12 @@ if __name__ == "__main__":  # blender -b --python shopfit.py: build each fitting
     t6 = _check(kitchen(2.7, 1.2, ((0, 2.7),)), (0, -KIT_D - 0.03, 0), (2.7, 0, WALL_Z[1]), "kitchen")
     t7 = _check(kitchen(1.8), (0, -KIT_D - 0.03, 0), (1.8, 0, WORKTOP + 0.1), "kitchen, no sink")
     t8 = _check(shower(1.8, 1.0) + shower(1.8, 1.0, "end"), (0, -1.0 - 0.012, 0), (1.8, 0, 2.16), "shower")
+    t9 = _check(island(3.5), (0, -0.9 - ISLAND_OVER, 0), (3.5, 0.025, WORKTOP), "island")
+    t9 += _check(bay(2.4, glaze=True), (0, -BAY_D - F, 0), (2.4, 0, BAY_H), "glazed bay")
+    assert island_collision(3.5)[1] == ((0, -0.9 - ISLAND_OVER, WORKTOP - 0.04), (3.5, 0, WORKTOP), "solid")
     try:
         kitchen(1.0, 0.2)
         raise SystemExit("a sink off the end of the run was accepted")
     except AssertionError:
         pass
-    print("[shopfit] ok: counter %d tris, bay %d, gondola %d, signs %d / %d, kitchen %d / %d, showers %d" % (t1, t2, t3, t4, t5, t6, t7, t8))
+    print("[shopfit] ok: counter %d tris, bay %d, gondola %d, signs %d / %d, kitchen %d / %d, showers %d, island %d" % (t1, t2, t3, t4, t5, t6, t7, t8, t9))

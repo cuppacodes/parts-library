@@ -11,7 +11,10 @@ Material keys (`mats` maps them; a key left out gets a plain preview material):
   wood    cabinet and counter fronts, shelves      stone   both tops
   steel   plinths, handles, foot rail, brackets    splash  the splashback panel
 
-Tris: ~170 for the default 3.8 m back bar and 2.8 m counter.
+`boxes` is the whole bar; `counter_boxes` gives the serving counter alone, with its back on the plane y = cy1 (a roof
+bar with no back bar passes cy1 = 0).
+
+Tris: ~166 for the default 3.8 m back bar and 2.8 m counter.
 """
 DEPTH, AISLE, COUNTER_D = 0.55, 1.0, 0.55   # back bar depth, aisle behind the counter, counter body depth
 WORKTOP, COUNTER_TOP = 0.94, 1.09           # heights of the back bar's top and the counter's top
@@ -21,11 +24,23 @@ TOP = 2.5                                   # splashback top
 PREVIEW = {"wood": (0.25, 0.1, 0.05), "stone": (0.85, 0.82, 0.75), "steel": (0.6, 0.6, 0.62), "splash": (0.05, 0.06, 0.05)}
 
 
+def counter_boxes(counter=(0.3, 3.1), cy1=-DEPTH - AISLE):
+    """[(lo, hi, key, faces)] of the serving counter alone, with its back on the plane y = cy1 and its guests at
+    cy0 - 0.25: a room with no back bar (a roof bar) passes cy1 = 0 and turns it as it needs."""
+    c0, c1 = counter
+    cy0 = cy1 - COUNTER_D
+    out = [((c0 + 0.05, cy0 + 0.06, 0), (c1 - 0.05, cy1 - 0.06, 0.1), "steel", "nsew"),
+           ((c0, cy0, 0.1), (c1, cy1, COUNTER_TOP - 0.04), "wood", "nsew"),
+           ((c0 - 0.03, cy0 - 0.25, COUNTER_TOP - 0.04), (c1 + 0.03, cy1 + 0.05, COUNTER_TOP), "stone", "tbnsew"),
+           ((c0 + 0.1, cy0 - 0.21, 0.2), (c1 - 0.1, cy0 - 0.17, 0.24), "steel", "tbsew")]           # foot rail
+    out += [((u - 0.015, cy0 - 0.17, 0.205), (u + 0.015, cy0, 0.235), "steel", "tbew")              # its brackets
+            for u in (c0 + 0.15, (c0 + c1) / 2, c1 - 0.15)]
+    return out
+
+
 def boxes(back=3.8, counter=(0.3, 3.1), shelves=SHELVES, top=TOP):
     """[(lo, hi, key, faces)]: faces names the box's faces to draw (t/b top/bottom, n/s +y/-y, e/w +x/-x); faces against
     the wall, the floor or another piece are left out. counter = its (x0, x1)."""
-    c0, c1 = counter
-    cy1 = -DEPTH - AISLE; cy0 = cy1 - COUNTER_D
     out = [((0.05, -DEPTH + 0.06, 0), (back - 0.05, 0, 0.1), "steel", "sew"),                     # plinth, recessed
            ((0, -DEPTH, 0.1), (back, 0, WORKTOP - 0.04), "wood", "sew"),
            ((-0.02, -DEPTH - 0.03, WORKTOP - 0.04), (back + 0.02, 0, WORKTOP), "stone", "tbsew"),
@@ -35,22 +50,21 @@ def boxes(back=3.8, counter=(0.3, 3.1), shelves=SHELVES, top=TOP):
         u = (i + 0.5) * back / n
         out.append(((u - 0.12, -DEPTH - 0.025, 0.78), (u + 0.12, -DEPTH, 0.8), "steel", "tbsew"))
     out += [((0.3, -0.26, z), (back - 0.3, -0.01, z + 0.04), "wood", "tbsew") for z in shelves]
-    out += [((c0 + 0.05, cy0 + 0.06, 0), (c1 - 0.05, cy1 - 0.06, 0.1), "steel", "nsew"),
-            ((c0, cy0, 0.1), (c1, cy1, COUNTER_TOP - 0.04), "wood", "nsew"),
-            ((c0 - 0.03, cy0 - 0.25, COUNTER_TOP - 0.04), (c1 + 0.03, cy1 + 0.05, COUNTER_TOP), "stone", "tbnsew"),
-            ((c0 + 0.1, cy0 - 0.21, 0.2), (c1 - 0.1, cy0 - 0.17, 0.24), "steel", "tbsew")]           # foot rail
-    out += [((u - 0.015, cy0 - 0.17, 0.205), (u + 0.015, cy0, 0.235), "steel", "tbew")              # its brackets
-            for u in (c0 + 0.15, (c0 + c1) / 2, c1 - 0.15)]
+    out += counter_boxes(counter)
     return out
+
+
+def counter_collision(counter=(0.3, 3.1), cy1=-DEPTH - AISLE):
+    """[(lo, hi)] solid boxes of the serving counter alone (body, top's overhang), back on the plane y = cy1."""
+    c0, c1 = counter
+    cy0 = cy1 - COUNTER_D
+    return [((c0 - 0.03, cy0, 0), (c1 + 0.03, cy1 + 0.05, COUNTER_TOP)),
+            ((c0 - 0.03, cy0 - 0.25, COUNTER_TOP - 0.04), (c1 + 0.03, cy0, COUNTER_TOP))]
 
 
 def collision(back=3.8, counter=(0.3, 3.1)):
     """[(lo, hi)] solid boxes for collision: the back bar, the counter body and its top's overhang."""
-    c0, c1 = counter
-    cy1 = -DEPTH - AISLE; cy0 = cy1 - COUNTER_D
-    return [((-0.02, -DEPTH - 0.03, 0), (back + 0.02, 0, WORKTOP)),
-            ((c0 - 0.03, cy0, 0), (c1 + 0.03, cy1 + 0.05, COUNTER_TOP)),
-            ((c0 - 0.03, cy0 - 0.25, COUNTER_TOP - 0.04), (c1 + 0.03, cy0, COUNTER_TOP))]
+    return [((-0.02, -DEPTH - 0.03, 0), (back + 0.02, 0, WORKTOP))] + counter_collision(counter)
 
 
 def footprints(back=3.8, counter=(0.3, 3.1)):
@@ -114,4 +128,7 @@ if __name__ == "__main__":  # blender -b --python bar.py: build the default bar 
             n = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
             assert sum(n[i] * OUTWARD[f][i] for i in range(3)) > 0, (k, lo, f)
     assert [round(c, 6) for c in footprints()[1]] == [0.27, -2.35, 3.13, -1.5], footprints()
+    cb = counter_boxes((0.0, 5.5), cy1=0.0)             # the counter alone: back on y = 0, guests at -0.8
+    assert counter_collision((0.0, 5.5), 0.0)[1][0][1] == -0.8, counter_collision((0.0, 5.5), 0.0)
+    assert len(cb) == 7 and min(lo[1] for lo, hi, k, f in cb) == -0.8 and max(hi[1] for lo, hi, k, f in cb) == 0.05, cb
     print("[bar] ok: %d tris, %s .. %s" % (tris, [round(x, 3) for x in a], [round(x, 3) for x in b]))
