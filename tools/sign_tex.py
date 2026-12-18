@@ -44,18 +44,18 @@ def render(lines, aspect, bg, fg, accent=None, px=1024):
     return im.resize((pow2(W), pow2(H)), Image.LANCZOS)
 
 
-def save_dds(img, path):
-    """DXT1 .dds with mipmaps down to 4 px; returns (width, height, levels)."""
-    im, levels = img.convert("RGB"), []
+def save_dds(img, path, fmt="DXT1"):
+    """DXT1 (or DXT5, with alpha) .dds with mipmaps down to 4 px; returns (width, height, levels)."""
+    im, levels = img.convert("RGBA" if fmt == "DXT5" else "RGB"), []
     while True:
         buf = io.BytesIO()
-        im.save(buf, "DDS", pixel_format="DXT1")
+        im.save(buf, "DDS", pixel_format=fmt)
         levels.append(buf.getvalue())
         if min(im.size) <= 4:
             break
         im = im.resize((im.width // 2, im.height // 2), Image.LANCZOS)
     head = bytearray(levels[0][:128])
-    assert head[84:88] == b"DXT1", "expected a plain 128-byte DXT1 header"
+    assert head[84:88] == fmt.encode(), "expected a plain 128-byte %s header" % fmt
     flags, caps = struct.unpack_from("<I", head, 8)[0], struct.unpack_from("<I", head, 108)[0]
     struct.pack_into("<I", head, 8, flags | 0x20000)                          # DDSD_MIPMAPCOUNT
     struct.pack_into("<I", head, 28, len(levels))
