@@ -19,6 +19,7 @@ a plain clone in an untracked MLO build), imports the part and maps its material
 | `props/tall_units.py` | full-height kitchen cupboards: 2.2 m larders on a recessed plinth, one bar handle a door, ~100 tris for 2.6 m; boxes like `bar.py` (imports without bpy) | vinewood pawn shop (MLO) |
 | `props/wardrobe.py` | open wardrobe: 0.6 m deep ivory carcass, bronze hanging rail, shelf, shoe shelf, ~1 m bays, ~58 tris for 2 m; boxes like `bar.py` (imports without bpy) | vinewood pawn shop (MLO) |
 | `props/pool.py` | raised pool basin: 0.25 m wall ring, travertine coping, tiled inside, basin floor and two corner steps, a flat double-faced water plane (visual only, no collision), ~92 tris for 7.7 x 5.2 m; boxes like `bar.py` (imports without bpy) | vinewood pawn shop (MLO) |
+| `props/rounded_median.py` | round-ended planter with a road grade callback, stone cap, trim and inset soil | exterior streetscapes |
 | `props/planter.py` | built-in planter: 0.6 m ivory box, travertine cap ring, soil top 0.08 m below the cap, ~60 tris; boxes like `bar.py` (imports without bpy) | vinewood pawn shop (MLO) |
 | `props/fire_pit.py` | built-in fire pit: travertine square 0.45 m, granite top ring 0.3 m, sunken soil bed, ~66 tris; boxes like `bar.py` (imports without bpy) | vinewood pawn shop (MLO) |
 | `props/pergola.py` | bronze pergola: 0.15 m square posts, two beams 0.12 x 0.25 m at 2.7 m, slats every 0.4 m, ~336 tris for 7.8 x 3.5 m; posts can be named per build to clear a door or a glass wall (imports without bpy) | vinewood pawn shop (MLO) |
